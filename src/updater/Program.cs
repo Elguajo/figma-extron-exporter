@@ -15,6 +15,12 @@ internal static class Program
                 Application.Run(new ConversionForm(args.ElementAtOrDefault(1)));
                 return 0;
             }
+            // Windows' Browse/Open with can pass only the file, without our registered verb.
+            if (args.Length == 1 && Path.GetExtension(args[0]).Equals(".exui", StringComparison.OrdinalIgnoreCase))
+            {
+                Application.Run(new ConversionForm(args[0]));
+                return 0;
+            }
         }
         catch (Exception e)
         {

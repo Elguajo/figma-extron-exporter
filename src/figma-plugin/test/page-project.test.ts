@@ -68,6 +68,7 @@ for(const profile of ['tlp-pro-1025m','tlp-pro-300m-portrait'] as const){
   await p.send({type:'apply',scopeMode:'selected-frames',profile,data:{...readMetadata(main),shownBy:'program'}});
   p.page.selection=[audio as never];p.emit('selectionchange');
   await p.send({type:'apply',scopeMode:'selected-frames',profile,data:{...readMetadata(audio),shownBy:'start'}});
+  p.page.selection=[main as never,audio as never];
   await p.send({type:'export',scopeMode:'selected-frames',profile});
   assert.deepEqual(p.messages.filter(m=>m.type==='error'),[]);
   const changed=(p.messages.filter(m=>m.type==='bundle').at(-1) as any).bundle.screen;

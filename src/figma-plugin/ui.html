@@ -8,12 +8,12 @@
 .button-workflow>summary>span{display:flex;align-items:center;gap:8px}.button-context{padding-top:12px}.button-context p+p{margin-top:4px}.button-styles{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:12px}.button-style{min-width:0;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}.button-style strong{display:block;font-size:11px}.button-swatch{height:42px;margin:8px 0;border:1px solid var(--border);border-radius:6px;background:var(--bg)}.button-style small{overflow-wrap:anywhere;margin-top:4px}.button-style [data-ready=false]{border-style:dashed}.button-plan{margin-top:12px;color:var(--muted);font-size:11px}.button-check{display:flex;gap:8px;align-items:center}.button-check input{width:16px;min-height:16px;margin:0;flex:none}.button-result{margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);overflow-wrap:anywhere}.button-result[data-kind=error]{border-color:var(--danger)}.button-result p{font-size:11px}.button-advanced{margin-top:12px;border-top:1px solid var(--border)}.button-advanced>summary{padding:10px 0;font-size:11px}.button-advanced[open]>summary{border-bottom:0}.button-advanced small:first-child{margin-top:0}#patternPreview{overflow-wrap:anywhere}#patternPreview[data-kind=error]{color:var(--danger)}
 .button-options{min-width:0;margin:12px 0 0;padding:8px 10px;border:1px solid var(--border);border-radius:6px}.button-options legend{padding:0 4px;font-size:11px;font-weight:600}.button-choice{display:flex;align-items:center;gap:8px;min-height:36px;font-size:11px;cursor:pointer}.button-choice input{width:16px;min-height:16px;margin:0;flex:none}
 </style></head><body>
-<header class="app-header"><div class="app-mark" aria-hidden="true">EX</div><div><h1>Figma → Extron Exporter <span class="version">· 0.8.8</span></h1><p class="sub">Экран или проект → пакет .exui</p></div></header>
+<header class="app-header"><div class="app-mark" aria-hidden="true">EX</div><div><h1>Figma → Extron Exporter <span class="version">· 0.8.9</span></h1><p class="sub">Экран или проект → пакет .exui</p></div></header>
 <main aria-label="Подготовка макета">
 <section class="card" aria-labelledby="selectionTitle">
 <div class="section-head"><h2 id="selectionTitle"><span class="step" aria-hidden="true">1</span>Макет и панель</h2><span id="selectionType" class="badge">Нет выбора</span></div>
 <p id="selection" class="selected">Выберите секцию проекта или Frame экрана</p>
-<p id="scope" class="sub scope">Выделите нужные фреймы вместе, чтобы собрать один проект.</p>
+<p id="scope" class="sub scope">Несколько фреймов можно экспортировать одним проектом.</p>
 <label class="stack">Что экспортировать<select id="scopeMode"><option value="selection">Выбранный экран или секция</option><option value="selected-frames">Выбранные фреймы — один проект</option><option value="page">Экраны текущей страницы — один проект</option></select></label>
 <label class="stack">Профиль панели<select id="profile"><option value="tlp-pro-1025m">TLP Pro 1025M · 1280×800</option><option value="tlp-pro-300m-portrait">TLP Pro 300M · 320×480</option></select></label>
 </section>
@@ -22,64 +22,63 @@
 <label id="settingsProjectField" class="stack" hidden><span id="settingsProjectLabel">Проект</span><select id="settingsProject" aria-labelledby="settingsProjectLabel" aria-describedby="projectStartHelp"></select></label>
 <p id="settingsProjectName" class="sub scope" hidden></p>
 <label id="startPageField" class="stack" hidden><span id="startPageLabel">При запуске открыть</span><select id="startPage" aria-labelledby="startPageLabel" aria-describedby="projectStartHelp"></select></label>
-<small id="projectStartHelp">Выберите проект, для которого нужно настроить стартовый экран.</small>
+<small id="projectStartHelp">Выберите проект.</small>
 <small id="startPageSaved" role="status" hidden>Текущий стартовый экран проекта.</small>
 <button id="saveStartPage" class="action" type="button" hidden>Сохранить стартовую страницу</button>
 </section>
 <details id="buttonStates" class="card button-workflow"><summary><span><span class="step" aria-hidden="true">2</span>Оформление кнопок</span></summary><div class="disclosure-body">
-<div class="button-context" role="status" aria-live="polite" aria-atomic="true"><p id="buttonScope" class="selected">Выберите экран или popup с кнопками</p><p id="buttonScopeHint" class="sub">Выделите Frame экрана, popup_ или popupgroup_ на холсте или в списке слоёв Figma.</p></div>
+<div class="button-context" role="status" aria-live="polite" aria-atomic="true"><p id="buttonScope" class="selected">Выберите экран или popup с кнопками</p><p id="buttonScopeHint" class="sub">Выделите кнопки, экран или popup в Figma.</p></div>
 <div class="button-styles" aria-label="Образцы оформления">
 <div class="button-style"><strong>Обычный</strong><div id="normalButtonSwatch" class="button-swatch" aria-hidden="true"></div><small id="normalButtonName">Не выбран</small><small id="normalButtonHint"></small></div>
 <div class="button-style"><strong>Активный</strong><div id="activeButtonSwatch" class="button-swatch" aria-hidden="true"></div><small id="activeButtonName">Не выбран</small><small id="activeButtonHint"></small></div>
 </div>
-<small id="buttonStyleHelp">Добавьте два Rectangle с именами Off и On в Button Styles вне экранов на этой странице. Либо выберите образцы вручную ниже.</small>
+<small id="buttonStyleHelp">Добавьте Off и On в Button Styles вне экранов или выберите образцы вручную ниже.</small>
 <fieldset id="buttonPairChoice" class="button-options" aria-describedby="buttonPairHelp"><legend>Состояния обычных кнопок</legend><label class="button-choice"><input id="buttonPairOffOn" name="buttonStatePair" type="radio" value="off-on" checked>Off / On — включение или выбор</label><label class="button-choice"><input id="buttonPairNormalPressed" name="buttonStatePair" type="radio" value="normal-pressed">Normal / Pressed — нажатие и удержание</label></fieldset>
-<small id="buttonPairHelp">Обычный образец → Off или Normal; активный → On или Pressed. При обновлении готовых двухсостояниевых button_ / btn_ их пара также заменится на выбранную. У feedbackbutton_ / fbtn_ сохраняется схема Normal / Active.</small>
+<small id="buttonPairHelp">У готовых кнопок выбранная пара заменит прежнюю. У feedbackbutton_ сохраняется Normal / Active.</small>
 <label class="stack button-check"><input id="buttonCorners" type="checkbox">Использовать скругление образцов</label>
 <label class="stack button-check"><input id="buttonContrast" type="checkbox" checked aria-describedby="buttonContrastHelp">Исправлять контраст текста и иконок</label>
-<small id="buttonContrastHelp">Сливающиеся с фоном цвета станут чёрными или белыми. Для сложных заливок и изображений потребуется ручная проверка.</small>
+<small id="buttonContrastHelp">Для сложных заливок и изображений проверьте контраст вручную.</small>
 <fieldset id="buttonExistingChoice" class="button-options" hidden aria-describedby="buttonPlan buttonPairHelp"><legend>Уже есть состояния. Что сделать?</legend><label class="button-choice"><input id="skipExistingButtons" name="existingButtons" type="radio" value="skip">Пропустить готовые кнопки</label><label class="button-choice"><input id="updateExistingButtons" name="existingButtons" type="radio" value="update">Применить новый стиль и к готовым</label></fieldset>
 <p id="buttonPlan" class="button-plan"></p>
 <button id="applyButtonStyles" class="action" aria-describedby="buttonScopeHint buttonPlan buttonPreservation">Применить оформление</button>
-<small id="buttonPreservation">Оформление применяется только к текущему выделению Figma. Для точечного изменения выберите сами кнопки. Меняются заливка и обводка фона; при включённой коррекции — неконтрастные цвета текста и иконок. Расположение сохраняется. При обновлении готовых кнопок Pressed получает активный образец.</small>
+<small id="buttonPreservation">Только текущее выделение Figma. Расположение элементов сохраняется.</small>
 <div id="buttonResult" class="button-result" hidden><p id="buttonResultMessage" role="status" aria-live="polite" aria-atomic="true"></p><button id="buttonExport" class="action" hidden>Проверить и скачать .exui</button></div>
 <details id="buttonAdvanced" class="button-advanced"><summary>Выбрать образцы и фон вручную</summary>
-<small>Выберите Rectangle образца или готовое состояние в Figma, затем назначьте его обычным или активным. После назначения вернитесь к экрану.</small>
+<small>Выберите образец в Figma, назначьте его и вернитесь к экрану.</small>
 <button id="normalButtonPreset" class="secondary action">Выбранное — обычный эталон</button>
 <button id="activeButtonPreset" class="secondary action">Выбранное — активный эталон</button>
 <button id="buttonBackground" class="secondary action">Выбранный слой — фон</button>
-<small>Если у кнопки несколько фонов, выберите нужный Rectangle или Frame размером с кнопку и отметьте его. Повторное нажатие снимает отметку.</small>
-<small>Новые кнопки: Group или Frame с именем button_ / btn_ → Off / On; feedbackbutton_ / fbtn_ → Normal / Active. Normal / Pressed для удержания и третье состояние Pressed подготавливаются вручную. Passive / Active и другие поддержанные имена сохраняются.</small>
-<small><b>Произвольное расположение текста:</b> назовите кнопку imagebutton_VideoControl или ibtn_VideoControl. Каждое состояние целиком сохраняется в PNG: фон, иконки и текст на своих местах. Новые кнопки подготавливаются как button_; у переименованных сохраняются тип, состояния и ID. Подпись редактируется в Figma и не меняется через Text Feedback.</small>
+<small>Фон — Rectangle или Frame размером с кнопку. Повторное нажатие снимает отметку.</small>
 </details>
 </div></details>
 <details id="buttonText" class="card"><summary>Выравнивание текста кнопок</summary><div class="disclosure-body">
-<p class="sub">У обычных кнопок подпись уже является редактируемым текстом Button. Выберите кнопки, экран или popup, чтобы изменить её выравнивание.</p>
-<p class="sub">Кнопки imagebutton_ / ibtn_ сохраняют весь текст в PNG и пропускаются при применении текста для GCP, даже если раньше для них было настроено выравнивание.</p>
+<p class="sub">Выберите кнопки, экран или popup в Figma.</p>
 <label class="stack">Положение текста в GUI Designer<select id="buttonTextMode"><option value="design">По умолчанию — редактируемый текст</option><option value="auto">Автоматически из Figma</option><option value="bottom-center">Снизу по центру</option><option value="middle-center">По центру</option></select></label>
-<small id="buttonTextHelp">button_ / btn_ и feedbackbutton_ / fbtn_ уже экспортируют подпись как редактируемый текст самой кнопки; применять этот раздел для этого не нужно. Здесь можно изменить выравнивание. По умолчанию текст по центру; у рамки на всю кнопку сохраняется Bottom. «Автоматически из Figma» выбирает центр или низ по положению текстовой рамки; верх и неоднозначное положение требуют ручного выбора. Нужен один непустой Text на состояние и общий поддержанный шрифт; кнопки без текста разрешены. Фон и иконки остаются графикой, ID и слои сохраняются. imagebutton_ / ibtn_ всегда экспортируют состояние целиком в PNG.</small>
+<small id="buttonTextHelp">Подпись обычных кнопок редактируется в GCP. У imagebutton_ / ibtn_ текст входит в PNG; выравнивание к ним не применяется.</small>
 <button id="applyButtonText" class="action" aria-describedby="buttonTextHelp">Применить выравнивание</button>
 <p id="buttonTextResult" class="button-plan" role="status" aria-live="polite" hidden></p>
+<details class="button-advanced"><summary>Подробнее о выравнивании</summary><small>По умолчанию текст по центру; у рамки на всю кнопку сохраняется Bottom. Автоматический режим выбирает центр или низ по положению текстовой рамки. Для верхнего или неоднозначного положения выберите выравнивание вручную.</small><small>В каждом состоянии нужен один непустой Text с общим поддержанным шрифтом. Кнопки без текста разрешены. Фон и иконки остаются графикой.</small></details>
 </div></details>
 <details id="buttonNumbering" class="card"><summary>Нумерация кнопок</summary><div class="disclosure-body">
-<p class="sub">Выделите сами кнопки в Figma. Меняются только выделенные кнопки; выбор родительской группы или фрейма не включает их содержимое. В каждом родителе отдельный счёт.</p>
+<p class="sub">Выделите сами кнопки в Figma. В каждом контейнере отдельный счёт.</p>
 <div class="row"><label class="stack">Основа имени<input id="numberingBase" value="Box" maxlength="64" spellcheck="false" aria-describedby="numberingHelp"></label><label class="stack">Начать с<input id="numberingStart" type="number" min="1" max="1000000" step="1" value="1"></label></div>
 <label class="stack">Режим нумерации<select id="numberingMode"><option value="position">Заново по расположению</option><option value="duplicates">Исправить только повторы</option></select></label>
 <label class="stack button-check"><input id="numberingNames" type="checkbox" checked>Нумеровать имена слоёв</label>
 <label class="stack button-check"><input id="numberingLabels" type="checkbox">Обновлять текст кнопок</label>
-<small id="numberingHelp">Слева направо, сверху вниз. Пример: button_Box1 и «Box 1». Невыбранные соседние кнопки сохраняются и резервируют свои номера. В режиме исправления повторов существующие номера сохраняются. Текст обновляется во всех состояниях выбранной кнопки.</small>
+<small id="numberingHelp">Слева направо, сверху вниз: button_Box1, «Box 1».</small>
 <p id="numberingSummary" class="button-plan" role="status" aria-live="polite">Выделите кнопки в Figma.</p>
 <details id="numberingPreview" class="recognition-assignments" hidden><summary>Предпросмотр изменений</summary><ul id="numberingRows" class="recognition-list" aria-label="План нумерации" tabindex="0"></ul></details>
 <button id="applyNumbering" class="action" disabled aria-describedby="numberingSummary numberingHelp">Пронумеровать</button>
 <p id="numberingResult" class="button-plan" role="status" aria-live="polite" hidden></p>
 <button id="refreshNumbering" class="secondary action" hidden>Обновить предпросмотр</button>
+<details class="button-advanced"><summary>Подробнее о нумерации</summary><small>Выбор родительского фрейма или группы не включает вложенные кнопки. Невыбранные кнопки резервируют свои номера. Режим исправления повторов сохраняет существующие номера. Текст обновляется во всех состояниях.</small></details>
 </div></details>
-<section class="card" aria-labelledby="recognitionTitle">
-<h2 id="recognitionTitle"><span class="step" aria-hidden="true">3</span>Назначения Extron</h2>
-<small id="recognitionHelp">Ключи и свободные ID заполняются при проверке и скачивании. Распознавание позволяет заранее посмотреть результат.</small>
+<details id="extronAssignments" class="card"><summary>Дополнительно</summary><div class="disclosure-body">
+<h2 id="recognitionTitle">Назначения Extron</h2>
+<small id="recognitionHelp">ID назначаются автоматически. Здесь можно проверить их заранее.</small>
 <button id="recognize" class="secondary action">Распознать по именам</button>
 <details id="idMapImport"><summary>Импортировать карту ID из LayoutUpdater</summary><div class="disclosure-body">
-<small>После сопоставления кнопок в LayoutUpdater сохраните карту ID для Figma и откройте её здесь на исходной странице. Сначала проверьте все соответствия. Обновляются только ID управления кнопок.</small>
+<small>Откройте карту из LayoutUpdater на исходной странице Figma. Проверьте соответствия перед применением.</small>
 <input id="idMapFile" type="file" accept=".json,application/json" aria-label="Карта ID для Figma" hidden>
 <button id="chooseIdMap" type="button" class="secondary action">Открыть карту ID…</button>
 <p id="idMapSummary" role="status" aria-live="polite"></p>
@@ -90,44 +89,36 @@
 <div id="recognitionReport" hidden>
 <section id="recognitionProblems" class="recognition-problems" aria-labelledby="recognitionErrorTitle" hidden><h3 id="recognitionErrorTitle" tabindex="-1"></h3><p>Покажите слой на холсте и исправьте его в Figma. Затем повторите распознавание всего макета.</p><ol id="recognitionIssues" class="recognition-issues"></ol><button id="retryRecognition" class="secondary">Повторить распознавание</button></section>
 <details id="recognitionAssignments" class="recognition-assignments" open><summary id="recognitionAssignmentsTitle">Распознанные назначения</summary><p id="recognitionSummary"></p><ul id="recognitionRows" class="recognition-list" aria-label="Результат распознавания" tabindex="0"></ul><ul id="recognitionNotes"></ul></details><button id="applyRecognition" class="action" disabled>Сохранить распознанные назначения</button></div>
-</section>
+</div></details>
 <section id="popupBinding" class="card" aria-labelledby="popupBindingTitle" hidden>
 <h2 id="popupBindingTitle">Размещение popup</h2>
 <p id="popupBindingNames" class="sub" style="margin-top:8px;overflow-wrap:anywhere"></p>
 <label class="stack">Место popup<select id="popupPlace" aria-describedby="popupBindingHelp"></select></label>
-<small id="popupBindingHelp">Выберите место по имени. Существующая группа используется повторно; для отдельных popup группа создаётся автоматически. Размеры Frame должны совпадать.</small>
+<small id="popupBindingHelp">Размеры popup и места должны совпадать.</small>
 <button id="bindPopups" class="action" type="button">Связать с местом popup</button>
 </section>
 <section id="referenceLinks" class="card" aria-labelledby="referenceLinksTitle" hidden>
 <h2 id="referenceLinksTitle">Содержимое места popup</h2>
 <label class="stack">Popup или группа<select id="referenceTarget" aria-describedby="referenceHelp"></select></label>
-<small id="referenceHelp">Выберите содержимое по имени и сохраните связь. В списке — цели этого проекта с подходящими размерами.</small>
+<small id="referenceHelp">В списке — popup этого проекта с подходящими размерами.</small>
 <small id="referenceSaved"></small>
 <ul id="referenceMembers" class="recognition-list" aria-label="Связанные popup"></ul>
 <button id="saveReference" class="action" type="button">Сохранить связь popup</button>
 </section>
-<section id="selectionGroups" class="card" aria-labelledby="selectionGroupsTitle" hidden>
-<h2 id="selectionGroupsTitle">Группа выбора кнопок</h2>
-<p id="selectionGroupNames" class="sub" style="margin-top:8px;overflow-wrap:anywhere"></p>
-<label class="stack">Объединить с группой<select id="choiceGroup" aria-describedby="choiceHelp"></select></label>
-<small id="choiceHelp">Новая группа создаётся из выделенных кнопок. Выбор и обратную связь подключает программа управления Extron.</small>
-<button id="saveChoiceGroup" class="action" type="button">Сохранить группу выбора</button>
-</section>
 <details id="editor" class="card"><summary>Назначение выбранного элемента</summary><div class="disclosure-body">
-<p class="sub">Для экспорта заполнять эту форму не нужно. Ключи и свободные ID назначаются автоматически, диапазон по умолчанию — 0–100. Здесь можно задать особые свойства.</p>
-<small>«Сохранить назначение» записывает тип и свойства в файл Figma. При повторном выборе слоя и после перезапуска плагина они восстановятся. Профиль панели и состав проекта запоминаются отдельно на текущей странице Figma.</small>
+<p class="sub">Необязательные настройки. Изменения сохраняются в файле Figma.</p>
 <button id="prepare" class="secondary action" hidden>Подготовить выбранный экран</button>
 <small id="preparationHelp" hidden>Ручная подготовка Frame без распознавания дочерних элементов.</small>
 <form id="mapping">
 <label class="stack">Назначение<select id="kind"><option value="project">Проект · Section / Frame</option><option value="page">Экран · Frame</option><option value="popup">Popup · Frame</option><option value="popup-group">Группа popup · Frame</option><option value="popup-ref">Место popup · Frame</option><option value="button">Кнопка · Group / Frame</option><option value="label">Подпись · Text</option><option value="value">Динамическое значение · Text</option><option value="datetime">Дата/время · Text</option><option value="slider">Кастомный Slider · Frame</option><option value="shape">Фигура</option><option value="line">Линия</option><option value="level">Level / Slider · Frame</option><option value="graphic">Логотип / изображение · Frame</option><option value="state">Состояние кнопки · Group / Frame</option><option value="image">PNG-иконка · Frame</option></select></label>
 <label class="stack" data-for="button">Тип кнопки<select id="buttonMode" aria-label="Тип кнопки" aria-describedby="buttonModeHelp"><option value="on-off">2 состояния · Off / On или Normal / Pressed</option><option value="feedback">С выбором · Normal / Active / Pressed</option><option value="legacy" hidden disabled>Сохранённая · прежние состояния</option></select></label>
-<small id="buttonModeHelp" data-for="button">Off / On — включение или выбор; Normal / Pressed — нажатие и удержание; Normal / Active / Pressed — выбор с видом нажатия. Passive / Active и кнопки Normal / Active без Pressed остаются совместимыми. Выбор типа не создаёт состояния.</small>
+<small id="buttonModeHelp" data-for="button">Выбор типа не создаёт состояния. Пары — в справочнике ниже.</small>
 <label class="stack" data-for="project page popup popup-group popup-ref button label value level slider shape line datetime image graphic">Семантический ключ<input id="key" placeholder="source.music" autocomplete="off" aria-describedby="keyHelp"></label>
-<small id="keyHelp" data-for="project page popup popup-group popup-ref button label value level slider shape line datetime image graphic">Обновляется по имени слоя при проверке и скачивании. Изменённый здесь ключ сохраняется; очистите поле, чтобы вернуть автоматический. ID не меняются.</small>
+<small id="keyHelp" data-for="project page popup popup-group popup-ref button label value level slider shape line datetime image graphic">Пусто — ключ по имени слоя. Введённый ключ имеет приоритет. ID не меняются.</small>
 <div class="row"><label class="stack" data-for="page popup popup-group popup-ref button label value level slider shape line datetime graphic">ID объекта<input id="objectId" type="number" min="1" step="1" aria-describedby="idHelp"></label><label class="stack" data-for="button level value slider">ID управления Extron<input id="controlId" type="number" min="1" max="65535" step="1" aria-describedby="idHelp"></label></div>
-<small id="idHelp" data-for="popup-ref button label value level slider shape line datetime graphic">Поле ID в GUI Designer — это «ID управления Extron» (1–65535). Можно взять ID кнопки, созданной в GUI Designer, например 1; «ID объекта» оставьте текущим. Сохранение проверяет занятые ID в проекте выбранной кнопки независимо от области экспорта. Чтобы перенести оформление в рабочий GDL, используйте режим замены по ID в утилите обновления 0.8.8.</small>
+<small id="idHelp" data-for="popup-ref button label value level slider shape line datetime graphic">ID из GUI Designer вводите в «ID управления Extron» (1–65535). ID объекта оставьте текущим.</small>
 <button id="saveIds" type="button" class="secondary action" data-for="popup-ref button label value level slider shape line datetime graphic" aria-describedby="idHelp">Сохранить ID</button>
-<small data-for="popup-ref button label value level slider shape line datetime graphic">Сохраняет только ID выбранного элемента; остальные поля формы не применяются. Ошибки оформления других слоёв не мешают сохранению. Копии и состояния подготавливаются отдельно при проверке и экспорте.</small>
+<small data-for="popup-ref button label value level slider shape line datetime graphic">Сохраняются только ID; остальные поля формы не применяются.</small>
 <label class="stack" data-for="project page popup">Имя проекта<input id="projectName" maxlength="256"></label>
 <label class="stack" data-for="state">Роль<select id="role"><option value="normal">normal · исходный вид · ID 0</option><option value="feedback">feedback · от программы управления · ID 1</option><option value="pressed">pressed · пока держат кнопку · ID 2</option></select></label>
 <label class="stack" data-for="state">ID состояния<input id="stateId" type="number" min="0" max="7" step="1" placeholder="По роли для Normal / On / Pressed"></label>
@@ -140,23 +131,24 @@
 <label class="stack">Ключ popup<input id="popup" placeholder="popup.sources"></label>
 <label class="stack">Или ключ группы popup<input id="group" placeholder="group.zones"></label>
 </div></details>
-<small data-for="popup-ref">Новое popupref_Name при проверке находит соседний popup_Name или popupgroup_Name автоматически. При нескольких совпадениях выберите цель в «Содержимое места popup» и сохраните связь. Уже сохранённое место без связи нужно связать через список; ключи и ID вводить не требуется.</small>
+<small data-for="popup-ref">popupref_Name находит popup_Name или popupgroup_Name автоматически. Для ручного выбора используйте «Содержимое места popup».</small>
 <div data-for="popup popup-ref" style="margin-top:12px">
 <label class="button-check"><input id="exportBackground" type="checkbox" aria-describedby="popupAppearanceHelp">Экспортировать фон Frame</label>
 <label class="button-check"><input id="exportStroke" type="checkbox" aria-describedby="popupAppearanceHelp">Экспортировать обводку Frame</label>
-<small id="popupAppearanceHelp">По умолчанию фон прозрачный, обводка не переносится. Радиусы углов и Opacity самого Frame игнорируются; содержимое popup сохраняет своё оформление. Для экспорта: фон — один SOLID; обводка — один SOLID, Inside, сплошная и одинаковой толщины со всех сторон. После выбора нажмите «Сохранить назначение».</small>
+<small id="popupAppearanceHelp">По умолчанию фон прозрачный, обводки нет. Радиусы и Opacity Frame не переносятся.</small>
+<details class="button-advanced"><summary>Требования к фону и обводке</summary><small>Фон — один SOLID. Обводка — один SOLID, Inside, сплошная, одной толщины со всех сторон. Содержимое сохраняет своё оформление. Примените изменения кнопкой «Сохранить назначение».</small></details>
 </div>
 <label class="stack" data-for="level">Режим Level<select id="display"><option value="slider">Простой Slider</option><option value="gauge">Gauge — индикатор</option><option value="volume-led">Volume LED</option><option value="multistate">Multistate Level</option></select></label>
 <label class="stack" data-for="level slider">Направление<select id="orientation"><option value="left-to-right">Слева направо</option><option value="right-to-left">Справа налево</option><option value="bottom-to-top">Снизу вверх</option><option value="top-to-bottom">Сверху вниз</option></select></label>
 <div class="row" data-for="level slider"><label class="stack">Минимум<input id="min" type="number" min="0" step="1" value="0"></label><label class="stack">Максимум<input id="max" type="number" min="1" step="1" value="100"></label></div>
 <label class="stack" data-for="datetime">Формат даты/времени<input id="pattern" list="patternPresets" placeholder="Из макета" autocomplete="off" spellcheck="false" aria-describedby="patternPreview patternHelp"></label><datalist id="patternPresets"></datalist>
 <small id="patternPreview" data-for="datetime" role="status"></small>
-<small id="patternHelp" data-for="datetime">Пусто — формат берётся из макета: свойство Format компонента datetime_Clock из Extron Kit, Text-слой «Pattern: HH:mm» внутри компонента или текст-пример из каталога, например «September 28, 12:00 AM». Введённый здесь формат сохраняется и важнее макета.</small>
-<small data-for="button">Переходы между экранами и открытие/закрытие popup настраиваются в GCP после импорта интерфейса. Связывать кнопки с экранами в Figma не требуется.</small>
+<small id="patternHelp" data-for="datetime">Пусто — формат из макета. Введённый формат имеет приоритет.</small>
+<small data-for="button">Переходы и открытие popup настраиваются в GCP.</small>
 <label class="stack" data-for="button">Группа выбора<input id="selectionGroup" placeholder="sources.hall"></label>
 <label class="stack" data-for="button level value slider">Доступность при запуске<select id="enabled"><option value="">Без указания</option><option value="true">Доступен</option><option value="false">Недоступен</option></select></label>
 <label class="stack" data-for="button level value slider">Видимость при запуске<select id="visible"><option value="">Без указания</option><option value="true">Виден</option><option value="false">Скрыт</option></select></label>
-<small data-for="button level value slider">Группа выбора, доступность и видимость — указания в карте ID. Их применяет программа управления; GDL сам их не исполняет.</small>
+<small data-for="button level value slider">Эти параметры из карты ID применяет программа управления.</small>
 <button type="submit">Сохранить назначение</button>
 </form>
 <div id="statePreview" data-for="button level"><label class="stack">Просмотр состояния<select id="previewRole"></select></label><button id="preview" class="secondary">Показать состояние</button><small>Экспорт включает все существующие состояния, в том числе скрытые.</small></div>
@@ -184,6 +176,7 @@
 <tr><td>vid_Preview</td><td>video_Preview</td><td>Недоступно для профилей 1025M/300M; экспорт отклоняется</td></tr>
 <tr><td>dimg_Cover</td><td>dynamicimage_Cover</td><td>Недоступно для профилей 1025M/300M; экспорт отклоняется</td></tr>
 <tr><td>btn_Music</td><td>button_Music</td><td>Off / On — включение или выбор</td></tr>
+<tr><td>ibtn_VideoControl</td><td>imagebutton_VideoControl</td><td>Кнопка целиком в PNG; текст редактируется в Figma, без Text Feedback</td></tr>
 <tr><td>fbtn_Music</td><td>feedbackbutton_Music</td><td>Normal / Active / Pressed — выбор с видом нажатия; Normal / Active без Pressed также поддерживается</td></tr>
 <tr><td>btn_VolumeUp</td><td>button_VolumeUp</td><td>Кнопка «+»: Normal / Pressed</td></tr>
 <tr><td>btn_VolumeDown</td><td>button_VolumeDown</td><td>Кнопка «−»: Normal / Pressed</td></tr>
@@ -200,7 +193,7 @@
 </div></details>
 </main>
 <footer class="export-panel" aria-label="Проверка и экспорт">
-<div class="export-actions"><button id="check" class="secondary">Проверить макет</button><button id="export">Скачать .exui</button></div>
+<div class="export-actions"><button id="check" class="secondary" title="Проверить выбранный экран, несколько выделенных экранов или проект">Проверить макет</button><button id="export">Скачать .exui</button></div>
 <div id="bar" role="progressbar" aria-label="Экспорт макета" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
 <p id="status" role="status" aria-live="polite">Выберите секцию проекта или Frame экрана.</p>
 <a id="download" hidden download>Скачать пакет повторно</a>

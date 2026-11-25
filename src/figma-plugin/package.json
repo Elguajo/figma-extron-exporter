@@ -1,6 +1,6 @@
 {
   "name": "figma-extron-exporter-plugin",
-  "version": "0.8.8",
+  "version": "0.8.9",
   "compatibleCliVersion": "0.8.8",
   "private": true,
   "license": "SEE LICENSE IN ../../LICENSE",

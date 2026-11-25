@@ -62,7 +62,7 @@ for(const scopeMode of ['selected-frames','page'])test(`Screen styling is local 
   const send=f.api.ui.onmessage as (m:unknown)=>Promise<void>;
   await send({type:'context',scopeMode});
   const selection=f.messages.filter(m=>m.type==='selection').at(-1)!;
-  assert.equal((selection.scope as any)?.kind,'project');
+  assert.equal((selection.scope as any)?.kind,scopeMode==='page'?'project':'page');
   assert.equal((selection.buttonScope as any)?.id,f.root.id);
   assert.equal((selection.buttonScope as any)?.kind,'page');
   assert.equal((selection.buttonWorkflow as any)?.total,2);

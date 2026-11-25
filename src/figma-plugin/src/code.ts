@@ -92,8 +92,8 @@ function prepare(profile:Profile|undefined):void {
   tag(node,{kind:'page',key:freeKey('page.'+containerSuffix(node.name),used),objectId:integer(nextId,1,65534,'ID контейнера'),profile,projectName:text(node.name,'Имя проекта')});
 }
 
-function exportRoot():{root:ProjectNode;options:ProjectOptions;captured:Capture;assignmentSummary:string}|null {
-  const resolved=scopeContext.resolve();
+function exportRoot(checkSelection=false):{root:ProjectNode;options:ProjectOptions;captured:Capture;assignmentSummary:string}|null {
+  const resolved=checkSelection?scopeContext.resolveCheck():scopeContext.resolveExport();
   const profile=resolved.profile;
   const plan=recognize(resolved.root,profile,resolved.options);
   if(plan.errors.length){postRecognition(plan);return null;}
@@ -190,6 +190,10 @@ function publish(keepRecognition=false,applied?:{root:ProjectNode;options:Projec
       projectSettings.pages=value.pages;projectSettings.startId=value.startId;
     }catch(e){projectSettings.error=(e as Error).message;}
   }
+  try{
+    const output=scopeContext.resolveExport(),size=PROFILES[output.profile];
+    if(scope||output.root.type==='FRAME'&&output.root.width===size.width&&output.root.height===size.height){scope=output.scope;scopeHint='';}
+  }catch{ /* Existing scope guidance explains unavailable exports. */ }
   try{scopeContext.persist(scope?.profile??scopeContext.profile);}catch{warning=warning||'Не удалось сохранить настройки текущей страницы. Назначения слоёв остаются в файле Figma.';}
   let popupBinding:ReturnType<typeof popupBindingInfo>;try{popupBinding=popupBindingInfo(scope?.profile??scopeContext.profile);}catch(e){warning=warning||(e as Error).message;}
   figma.ui.postMessage({type:'selection',keepRecognition,id:n?.id??null,name:n?.name??(selection.length?`Выбрано фреймов: ${selection.length}`:'Выберите экраны на холсте'),nodeType:n?.type,metadata,selectionKind:kind,canPrepare,warning,states,scope,links,projectSettings,popupBinding,buttonPresets,buttonStylePreviews,buttonScope,buttonWorkflow,datetime,scopeMode:scopeContext.mode,canRecognize,scopeHint,profile:scope?.profile??scopeContext.profile,numbering:numberingEnabled?numberingView():undefined});
@@ -348,7 +352,7 @@ figma.ui.onmessage=async(message:{type:string;data?:Record<string,unknown>;numbe
     if(message.type==='id-map-apply'){
       const plan=idMapPlan;idMapPlan=undefined;
       if(!plan||message.token!==idMapToken)fail('id-map-stale','Обновите предпросмотр карты ID.');
-      const changed=applyIdMap(plan);publish();figma.ui.postMessage({type:'id-map-applied',message:`Карта ID применена. Изменено кнопок: ${changed}. Можно экспортировать макет с ID из GUI Designer.`});return;
+      const changed=applyIdMap(plan);publish();figma.ui.postMessage({type:'id-map-applied',message:`Карта ID применена. Изменено кнопок: ${changed}.`});return;
     }
     if(message.type==='button-numbering-preview') {
       if(!message.numbering||typeof message.numbering!=='object')fail('button-numbering','Проверьте настройки нумерации.');
@@ -397,7 +401,7 @@ figma.ui.onmessage=async(message:{type:string;data?:Record<string,unknown>;numbe
       if(typeof message.referenceId!=='string'||!Array.isArray(message.popupIds)||message.popupIds.some(id=>typeof id!=='string'))fail('popup-binding','Выберите место popup и фреймы для связывания.');
       const result=bindPopups(message.referenceId,message.popupIds,scopeContext.profile);
       scopeContext.useProject(result.root,result.options);recognition=undefined;publish();
-      figma.ui.postMessage({type:'success',message:'Popup связаны с выбранным местом. Группа и ключи подготовлены автоматически. Теперь можно проверить проект.'});return;
+      figma.ui.postMessage({type:'success',message:'Popup связаны с выбранным местом.'});return;
     }
     if(message.type==='select-issue') {
       const plan=recognition;
@@ -418,7 +422,7 @@ figma.ui.onmessage=async(message:{type:string;data?:Record<string,unknown>;numbe
     }else if(message.type==='apply-recognition') {
       const plan=recognition;recognition=undefined;
       if(!plan||message.token!==recognitionToken||(plan.root.type==='PAGE'?figma.currentPage.id!==plan.root.id:selected().id!==plan.root.id)||recognitionMode!==scopeContext.mode||message.profile!==plan.profile)fail('recognition','Результат распознавания устарел. Распознайте выбранный экран ещё раз.');
-      applyRecognition(plan);publish();figma.ui.postMessage({type:'success',message:`Назначения сохранены. ${plan.visibility.length?'Лишние состояния скрыты в предпросмотре; все состояния сохраняются в экспорте. ':''}ID сохранены, ключи следуют именам слоёв. Можно проверить экран и скачать .exui.`});
+      applyRecognition(plan);publish();figma.ui.postMessage({type:'success',message:`Назначения сохранены.${plan.visibility.length?' Лишние состояния скрыты только в предпросмотре.':''}`});
     }else {
     recognition=undefined;
     if(message.type==='button-preset-normal'||message.type==='button-preset-active') {
@@ -433,30 +437,29 @@ figma.ui.onmessage=async(message:{type:string;data?:Record<string,unknown>;numbe
       const contrast={corrected:0,unchecked:0};
       const result=prepareButtons(resolved.root,resolved.options,message.type==='button-apply-styles'?(message.existing==='update'?'apply':'apply-new'):message.type==='button-update-styles',message.corners===true,{enabled:message.contrast!==false,report:contrast},message.statePair);
       const contrastMessage=message.contrast===false?' Автокоррекция контраста выключена.':` Контраст: исправлено слоёв — ${contrast.corrected}.${contrast.unchecked?` Требуют ручной проверки: ${contrast.unchecked} (сложные заливки, изображения, эффекты или прозрачность).`:''}`;
-      publish();figma.ui.postMessage({type:'success',operation:message.type,message:(message.type==='button-apply-styles'?`Область: ${resolved.scope.name}. ${result.buttons?'Оформление применено.':'Изменений нет.'} Подготовлено кнопок: ${summary.create}; обновлено готовых: ${result.buttons-summary.create}; новых состояний: ${result.states}; пропущено готовых: ${result.skipped}. Далее проверьте макет и скачайте .exui.`:message.type==='button-update-styles'?`Область: ${resolved.scope.name}. Оформление обновлено: ${result.buttons} кнопок. Pressed получает активный образец; имена и ID состояний сохранены.`:`Область: ${resolved.scope.name}. Подготовлено кнопок: ${result.buttons}; создано состояний: ${result.states}; уже готовы: ${result.skipped}. Теперь нажмите «Проверить макет».`)+contrastMessage});
+      publish();figma.ui.postMessage({type:'success',operation:message.type,message:(message.type==='button-apply-styles'?`Область: ${resolved.scope.name}. ${result.buttons?'Оформление применено.':'Изменений нет.'} Подготовлено кнопок: ${summary.create}; обновлено готовых: ${result.buttons-summary.create}; новых состояний: ${result.states}; пропущено готовых: ${result.skipped}.`:message.type==='button-update-styles'?`Область: ${resolved.scope.name}. Оформление обновлено: ${result.buttons} кнопок.`:`Область: ${resolved.scope.name}. Подготовлено кнопок: ${result.buttons}; создано состояний: ${result.states}; уже готовы: ${result.skipped}.`)+contrastMessage});
     }else if(message.type==='button-text') {
       const resolved=scopeContext.resolveButtons();
       const result=setButtonTextMode(resolved.root,resolved.options,message.buttonText!);
       recognition=undefined;publish();
-      const detail=result.buttons?`У настроенных кнопок в GDL подписи будут частью Button ${message.buttonText==='auto'?'с автоматическим выравниванием из Figma при каждом экспорте':message.buttonText==='bottom-center'?'снизу по центру':'по центру'}, без отдельного Label.`:'Настройки текста не изменены.';
-      const messageText=message.buttonText==='design'?`Восстановлен нативный текст по умолчанию: ${result.buttons} кнопок. Подпись остаётся частью Button, без отдельного Label. Скачайте .exui и создайте новый GDL.`:`Текст для GCP настроен: ${result.buttons} кнопок; без изменений: ${result.skipped}. ${detail} Слои Figma и ID сохранены. Скачайте .exui и создайте новый GDL.`;
-      figma.ui.postMessage({type:'success',operation:message.type,message:messageText+' Кнопки imagebutton_ / ibtn_ сохраняют подписи внутри PNG.'});
+      const messageText=message.buttonText==='design'?`Восстановлен нативный текст по умолчанию: ${result.buttons} кнопок.`:`Текст для GCP настроен: ${result.buttons} кнопок; без изменений: ${result.skipped}.`;
+      figma.ui.postMessage({type:'success',operation:message.type,message:messageText});
     }else if(message.type==='kit') {
       const result=await createKit(message.profile!);
-      publish();figma.ui.postMessage({type:'success',message:`Extron Kit создан: ${result.components.length-result.dateTime.children.length} компонентов, datetime_Clock с ${result.dateTime.children.length} форматами, шаблоны проекта, 3 сценария ожидания/доступности/восстановления и отдельный экран 320×480. Выбран пример экрана. Изменяйте оформление в слотах Artwork, затем скачайте .exui — назначения подготовятся автоматически.`});
+      publish();figma.ui.postMessage({type:'success',message:`Extron Kit создан: ${result.components.length-result.dateTime.children.length} компонентов и шаблоны. Выбран пример экрана.`});
     }else if(message.type==='demo') {
       if(!message.profile||!Object.prototype.hasOwnProperty.call(PROFILES,message.profile))fail('profile','Выберите профиль.');
       await createDemo(message.profile,Object.fromEntries(Object.entries(__ICONS__).map(([k,v])=>[k,new Uint8Array(v)])));
       publish();figma.ui.postMessage({type:'success',message:'Демо создано. Можно редактировать и экспортировать выбранный экран.'});
     }else if(message.type==='prepare') {
-      prepare(message.profile);publish();figma.ui.postMessage({type:'success',message:'Назначение «Экран» сохранено. Далее нажмите «Распознать по именам» либо назначьте элементы вручную, затем нажмите «Проверить экран». Слои макета не изменены.'});
+      prepare(message.profile);publish();figma.ui.postMessage({type:'success',message:'Назначение «Экран» сохранено. Распознайте элементы по именам или назначьте их вручную.'});
     }else if(message.type==='apply') {
       if(message.nodeId&&selected().id!==message.nodeId)fail('selection','Выделение изменилось. Выберите слой и сохраните назначение ещё раз.');
       apply(message.data??{});publish();figma.ui.postMessage({type:'success',message:message.data?.kind==='popup-ref'&&!message.data.popup&&!message.data.group?'Место popup сохранено. Выделите popup-фреймы вместе, выберите это место в блоке «Размещение popup» и свяжите их.':'Назначение сохранено в Figma-узле.'});
     }else if(message.type==='save-ids') {
       if(!message.nodeId||selected().id!==message.nodeId)fail('selection','Выделение изменилось. Выберите слой и сохраните ID ещё раз.');
       const metadata=saveIds(selected(),message.data??{});
-      publish();figma.ui.postMessage({type:'success',operation:message.type,message:`ID сохранены: объект ${metadata.objectId}${isControlKind(metadata.kind)?`, управление Extron ${metadata.controlId}`:''}. Ошибки оформления не мешают сохранению ID. Перед экспортом нажмите «Проверить макет».`});
+      publish();figma.ui.postMessage({type:'success',operation:message.type,message:`ID сохранены: объект ${metadata.objectId}${isControlKind(metadata.kind)?`, управление Extron ${metadata.controlId}`:''}.`});
     }
     else if(message.type==='preview') {
       const node=selected();if(!isButtonContainer(node)||!['button','level'].includes(stored(node)?.kind??''))fail('selection','Выберите Group, Frame или экземпляр кнопки кита.');
@@ -467,7 +470,7 @@ figma.ui.onmessage=async(message:{type:string;data?:Record<string,unknown>;numbe
       if(children.length<2||children.length>8||children.some(c=>c.metadata?.kind!=='state')||children.filter(c=>matches(c.metadata)).length!==1)fail('states','Выберите одно назначенное состояние; при нескольких feedback используйте его ID.');
       for(const c of children)c.node.visible=matches(c.metadata);
       figma.ui.postMessage({type:'success',message:`Показано состояние ${message.stateId??role}. При экспорте сохраняются все состояния.`});
-    }else if(message.type==='check') {const resolved=exportRoot();if(!resolved)return;const {captured:c,assignmentSummary}=resolved;figma.ui.postMessage({type:'success',message:`Макет проверен: ${elementCount(c.screen)} элемента, ${c.screen.assets.length} PNG. ${assignmentSummary} Декодирование PNG проверит CLI после экспорта.`});}
+    }else if(message.type==='check') {const resolved=exportRoot(true);if(!resolved)return;const {captured:c,assignmentSummary}=resolved;figma.ui.postMessage({type:'success',message:`Макет проверен: ${elementCount(c.screen)} элемента, ${c.screen.assets.length} PNG. ${assignmentSummary}`});}
     else if(message.type==='export') {
       const resolved=exportRoot();if(!resolved)return;const {root,captured,assignmentSummary}=resolved;
       const bundle=await exportCaptured(root,captured,message=>figma.ui.postMessage({type:'progress',message}));

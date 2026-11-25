@@ -250,7 +250,7 @@ Each guide is one file with the Russian text first and the English text below; t
 
 ## Build and checks
 
-This section is for working with the sources. Installing from the ready archives does not need Node.js or the .NET SDK. Current sources: **plugin 0.8.8 + CLI and LayoutUpdater 0.8.8**, EXUI/5.
+This section is for working with the sources. Installing from the ready archives does not need Node.js or the .NET SDK. Current sources: **plugin 0.8.9 + CLI and LayoutUpdater 0.8.8**, EXUI/5.
 
 Development needs **.NET SDK 10.0.402** and **Node.js ≥ 22.18**. From the repository root:
 

@@ -2,7 +2,7 @@ import { DATA_KEY,fail,integer,key,text,PROFILES,type Metadata,type Container,ty
 import type { Capture } from './export.ts';
 import { rect } from './read-node.ts';
 export type ProjectNode = FrameNode | SectionNode | PageNode;
-export interface ProjectOptions {members?:readonly SceneNode[];projectName?:string}
+export interface ProjectOptions {members?:readonly SceneNode[];projectName?:string;fallbackStartId?:string}
 
 // Only authored screens of the chosen panel enter the page-wide project.
 // Scratch frames, labels and component libraries remain outside it.
@@ -74,6 +74,11 @@ export function captureProject(root:SceneNode|PageNode,read:(n:SceneNode|PageNod
     if(m.kind==='popup'){if(c.shownBy==='start')fail('popup','Popup не может быть стартовой страницей.');c.modal=m.modal??false;if(!c.modal)c.size=rect(node,node).slice(2);if(group)c.group=key(group,'Группа popup');screen.popups.push(c);}else screen.pages.push(c);
     for(const asset of captured.screen.assets){const previous=assets.get(asset.key);if(previous&&JSON.stringify(previous)!==JSON.stringify(asset))fail('image-conflict','Несовместимые объявления PNG.');if(!previous){addKey(asset.key);assets.set(asset.key,asset);}}
     images.push(...captured.images);
+  }
+  if(options.fallbackStartId&&!screen.pages.some(p=>p.shownBy==='start')){
+    const source=members.containers.find(n=>n.id===options.fallbackStartId&&read(n)?.kind==='page');
+    const page=source&&screen.pages.find(p=>p.key===read(source)?.key);
+    if(page)page.shownBy='start';
   }
   if(screen.pages.length<1||screen.pages.length>16||screen.popups.length>32||screen.groups.length>16)fail('project-size','Проект: 1..16 страниц, до 32 popup и 16 групп.');
   if(screen.pages.filter(p=>p.shownBy==='start').length!==1)fail('start-page','Нужна ровно одна стартовая страница.');

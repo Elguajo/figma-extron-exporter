@@ -29,9 +29,10 @@ export function pageOf(node:BaseNode):PageNode|null {
   let parent:BaseNode|null=node;while(parent&&parent.type!=='PAGE')parent=parent.parent;
   return parent?.type==='PAGE'?parent:null;
 }
-function screenOf(node:SceneNode):ProjectNode {
+function screenOf(node:SceneNode,nearest=false):ProjectNode {
   let current:BaseNode|null=node,found:FrameNode|undefined;
   while(current&&current.type!=='PAGE') {
+    if(nearest&&found)return found;
     const metadata=stored(current);
     if(metadata?.kind==='project'&&(current.type==='FRAME'||current.type==='SECTION'))return current;
     if(metadata?.kind==='page'&&current.type==='FRAME')found=current;
@@ -150,6 +151,42 @@ export class ExportScope {
   get canPrepare(): boolean {
     const node = figma.currentPage.selection.length === 1 ? figma.currentPage.selection[0] : undefined;
     return !!node && node.type==='FRAME' && !selectionKind(node);
+  }
+  resolveExport(): ScopeContext {
+    if(this.mode==='page')return this.resolve();
+    const selection=figma.currentPage.selection;
+    // Retain the project for editing a control's properties, but an explicit
+    // selection of screens determines what is downloaded, even after restart.
+    const containers=selection.length>0&&selection.every(node=>{
+      if(node.type==='SECTION')return selection.length===1;
+      if(node.type!=='FRAME')return false;
+      const kind=selectionKind(node);
+      return !['button','state','graphic','image','slider','shape','line','level','popup-ref',...(selection.length===1?['popup','popup-group']:[])].includes(kind??'')&&!/^(button|btn|feedbackbutton|fbtn|imagebutton|ibtn|slider|sld)_/i.test(node.name);
+    });
+    return containers?this.resolveCheck():this.resolve();
+  }
+  resolveCheck(): ScopeContext {
+    const selection=figma.currentPage.selection;
+    if(!selection.length)fail('selection','Выберите экран или проект, который нужно проверить.');
+    if(selection.length===1){
+      const node=selection[0];
+      const kind=selectionKind(node),control=['button','state','graphic','image','slider','shape','line','level','popup','popup-group','popup-ref'].includes(kind??'')||/^(button|btn|feedbackbutton|fbtn|imagebutton|ibtn|slider|sld)_/i.test(node.name);
+      const root=node.type==='FRAME'&&!control?node:screenOf(node,true),metadata=stored(root),profile=metadata?.profile??this.profile;
+      // A screen's popup references must retain their actual targets. Otherwise
+      // checking would save an empty reference and prevent later name discovery.
+      if(root.type==='FRAME'&&metadata?.kind!=='project'&&!/^(prj|project)_/i.test(root.name)){
+        const members=withLinkedPopups(figma.currentPage,[root]);
+        if(members.length>1)return {root:figma.currentPage,options:{members,projectName:figma.root.name,fallbackStartId:root.id},profile,scope:{id:root.id,name:root.name,kind:'project',profile},canRecognize:true,hint:''};
+      }
+      return {root,options:{},profile,scope:{id:root.id,name:root.name,kind:metadata?.kind??(root.type==='SECTION'||/^(prj|project)_/i.test(root.name)?'project':'page'),profile},canRecognize:true,hint:''};
+    }
+    if(selection.some(n=>n.type!=='FRAME'||['button','state','graphic','image','slider','shape','line','level','popup-ref'].includes(selectionKind(n)??'')||/^(button|btn|feedbackbutton|fbtn|imagebutton|ibtn)_/i.test(n.name)))
+      fail('selection','Для проверки выберите фреймы экранов или один экран / проект.');
+    const ids=new Set(selection.map(n=>n.id));
+    for(const node of selection){let parent=node.parent;while(parent&&parent.type!=='PAGE'){if(ids.has(parent.id))fail('selection','Выберите сами экраны, без их родительских фреймов.');parent=parent.parent;}}
+    const root=figma.currentPage,profile=this.profile;
+    const firstPage=selection.find(n=>!['popup','popup-group'].includes(selectionKind(n)??''));
+    return {root,options:{members:withLinkedPopups(root,selection as readonly FrameNode[]),projectName:figma.root.name,fallbackStartId:firstPage?.id},profile,scope:{id:root.id,name:selection.map(n=>n.name).join(', '),kind:'project',profile},canRecognize:true,hint:''};
   }
   resolveButtons(): Pick<ScopeContext, 'root' | 'options' | 'scope'> {
     // Styling follows the live selection, never the saved export project or

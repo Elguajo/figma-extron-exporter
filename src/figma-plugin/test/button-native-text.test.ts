@@ -17,6 +17,47 @@ function fixture() {
   for(const b of f.buttons)for(const state of b.children)state.children.find(n=>n.type==='TEXT')!.fontName={family:'Inter',style:'Regular'};
   applyRecognition(recognize(f.root,'tlp-pro-1025m'));return f;
 }
+
+test('Rotated state groups with upright canvas text keep editable captions and PNG backgrounds',async()=>{
+  const f=fixture(),button=f.buttons[0];
+  for(const state of button.children){
+    const label=state.children.find(n=>n.type==='TEXT')!;
+    Object.defineProperty(state,'relativeTransform',{get:()=>[[-1,0,142],[0,-1,52]]});
+    Object.defineProperty(state,'absoluteTransform',{get:()=>[[-1,0,142],[0,-1,52]]});
+    Object.defineProperty(label,'relativeTransform',{get:()=>[[-1,0,95],[0,-1,35]]});
+    Object.defineProperty(label,'absoluteTransform',{get:()=>[[1,0,47],[0,1,17]]});
+  }
+  const before=designSignature(f.root),plan=recognize(f.root,'tlp-pro-1025m');
+  assert.deepEqual(plan.errors,[]);assert.equal(designSignature(f.root),before);
+  const native=capture(f.root).screen.elements[0];
+  assert.deepEqual(native.states!.map(s=>s.text),['Audio','Audio']);
+  assert.ok(native.states!.every(s=>!!s.image));
+  await exportFrame(f.root);assert.equal(designSignature(f.root),before);
+});
+
+test('Uniform canvas text scaling changes native font size without changing source text',()=>{
+  const f=fixture(),button=f.buttons[0];
+  for(const state of button.children){
+    const label=state.children.find(n=>n.type==='TEXT')!;label.fontSize=20;
+    Object.defineProperty(state,'relativeTransform',{get:()=>[[.8,0,0],[0,.8,0]]});
+    Object.defineProperty(label,'absoluteTransform',{get:()=>[[.8,0,20],[0,.8,30]]});
+  }
+  const before=designSignature(f.root),native=capture(f.root).screen.elements[0];
+  assert.equal(native.font!.size,12);assert.equal(designSignature(f.root),before);
+});
+
+for(const [name,matrix,expected] of [
+  ['rotation',[[0,-1,0],[1,0,0]],/отражение или поворот/],
+  ['skew',[[1,.2,0],[0,1,0]],/наклон осей/],
+  ['reflection',[[-1,0,0],[0,1,0]],/отражение/],
+  ['nonuniform scale',[[2,0,0],[0,1,0]],/неравномерный масштаб/],
+] as const)test(`Unsupported final caption ${name} points to the Text layer, not the state`,()=>{
+  const f=fixture(),text=f.buttons[0].children[0].children.find(n=>n.type==='TEXT')!;
+  Object.defineProperty(text,'absoluteTransform',{value:matrix});
+  const before=designSignature(f.root);
+  assert.throws(()=>capture(f.root),(e:any)=>e.code==='transform'&&e.nodeId===text.id&&expected.test(e.message)&&/Матрица:/.test(e.message));
+  assert.equal(designSignature(f.root),before);
+});
 test('Auto mode follows frame position on every export and ignores all paragraph alignments',()=>{
   const f=fixture(),button=f.buttons[0];
   setButtonTextMode(f.root,{members:[button]},'auto');
@@ -115,7 +156,7 @@ for(const problem of ['multiple','font','state-font','mask','transform','unprepa
   if(problem==='font')text.fontName={family:'Unsupported',style:'Regular'};
   if(problem==='state-font')text.fontSize=24;
   if(problem==='mask')state.children[0].isMask=true;
-  if(problem==='transform')Object.defineProperty(state,'relativeTransform',{value:[[0,-1,0],[1,0,0]]});
+  if(problem==='transform')Object.defineProperty(text,'absoluteTransform',{value:[[0,-1,0],[1,0,0]]});
   if(problem==='unprepared')state.remove();
   const before=designSignature(f.root);
   assert.throws(()=>setButtonTextMode(f.root,{},'bottom-center'));

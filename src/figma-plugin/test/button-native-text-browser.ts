@@ -63,7 +63,7 @@ try{
   await page.evaluate(messages=>(window as any).sendMessages(messages),f.messages.slice(start));
   await frame.locator('#buttonTextMode').selectOption('auto');await frame.locator('#applyButtonText').click();
   await frame.locator('#buttonTextResult').filter({hasText:'Текст для GCP настроен: 0'}).waitFor();
-  await frame.locator('#buttonTextResult').filter({hasText:'imagebutton_ / ibtn_ сохраняют подписи внутри PNG'}).waitFor();
+  await frame.locator('#buttonTextHelp').filter({hasText:'У imagebutton_ / ibtn_ текст входит в PNG'}).waitFor();
   assert.equal(f.buttons[0].getPluginData(BUTTON_TEXT_KEY),'middle-center');
   const raster=capture(f.root);assert.ok(raster.screen.elements[0].states!.every(s=>s.text===''&&s.image));
   assert.ok(raster.images.filter(i=>i.asset.key.startsWith(`button-artwork.${raster.screen.elements[0].controlId}.`)).every(i=>!i.artwork?.omitTextId));

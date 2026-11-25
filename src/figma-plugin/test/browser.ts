@@ -73,6 +73,11 @@ try{
  assert.equal(await frame.getByRole('button',{name:'Скачать .exui',exact:true}).isDisabled(),true);
  assert.equal(await frame.locator('#buttonStates').evaluate(el=>(el as HTMLDetailsElement).open),false);
  assert.equal(await frame.locator('#demo').count(),0);
+ // Optional assignments start collapsed and remain keyboard accessible.
+ assert.equal(await frame.getByRole('button',{name:'Распознать по именам',exact:true}).isVisible(),false);
+ assert.equal(await frame.locator('#recognitionTitle .step').count(),0);
+ await frame.getByText('Дополнительно',{exact:true}).focus();await page.keyboard.press('Enter');
+ await frame.getByRole('heading',{name:'Назначения Extron',exact:true}).waitFor();
  // The map is imported for the whole source page, without a selected node.
  await frame.locator('#idMapImport > summary').click();
  assert.equal(await frame.locator('#chooseIdMap').isEnabled(),true);
@@ -145,14 +150,14 @@ try{
  await frame.getByRole('status').filter({hasText:'Popup связаны'}).waitFor();
  await page.evaluate(()=>(window as any).selectNode({id:null,name:'Выбрано popup: 2',popupBinding:{popupIds:['hall','terrace'],names:['popup_HallSources','popup_TerraceSources'],targets:[]}}));
  assert.equal(await frame.getByRole('button',{name:'Связать с местом popup',exact:true}).isDisabled(),true);
- await frame.getByText('Места popup не найдены.',{exact:false}).waitFor();
+ await frame.getByText('Создайте пустой popupref_… внутри экрана проекта и сохраните его назначение.',{exact:true}).waitFor();
  await frame.locator('#buttonStates > summary').click();
  assert.equal(await frame.getByLabel('Off / On — включение или выбор',{exact:true}).isChecked(),true);
  await frame.getByLabel('Off / On — включение или выбор',{exact:true}).focus();await page.keyboard.press('ArrowDown');
  assert.equal(await frame.getByLabel('Normal / Pressed — нажатие и удержание',{exact:true}).isChecked(),true);
  await page.evaluate(()=>(window as any).selectNode({id:null,name:'Выберите экраны на холсте'}));
  assert.equal(await frame.getByRole('button',{name:'Применить оформление',exact:true}).isDisabled(),true);
- await frame.getByText('Стили найдены. Теперь выберите один или несколько фреймов в Figma.',{exact:true}).waitFor();
+ await frame.getByText('Стили найдены. Выберите кнопки или фреймы в Figma.',{exact:true}).waitFor();
  // An export project without a styling selection must not appear as the styling scope.
  await page.evaluate(()=>(window as any).selectNode({id:null,name:'Нет выделения',scope:{id:'saved-project',name:'Saved project',kind:'project',profile:'tlp-pro-1025m'},buttonScope:undefined,buttonWorkflow:undefined}));
  await frame.locator('#buttonScope').filter({hasText:'Выберите экран или popup с кнопками'}).waitFor();
@@ -173,7 +178,7 @@ try{
  // Selecting the styles container explains the disabled action directly.
  await page.evaluate(()=>(window as any).selectNode({id:'samples',name:'Button Styles',nodeType:'FRAME'}));
  assert.equal(await frame.getByRole('button',{name:'Применить оформление',exact:true}).isDisabled(),true);
- await frame.getByText('Стили найдены. Теперь выберите один или несколько фреймов в Figma.',{exact:true}).waitFor();
+ await frame.getByText('Стили найдены. Выберите кнопки или фреймы в Figma.',{exact:true}).waitFor();
  await frame.locator('#buttonStates').screenshot({path:path.join(out,'button-styles-selected.png')});
  // Styling a standalone popup group does not require an exportable screen.
  await page.evaluate(()=>(window as any).selectNode({id:'popupgroup',name:'popupgroup_AudioControls',nodeType:'FRAME',buttonScope:{id:'popupgroup',name:'popupgroup_AudioControls',kind:'popup-group',profile:'tlp-pro-1025m'},buttonWorkflow:{total:2,create:2,update:0}}));
@@ -197,7 +202,7 @@ try{
  await frame.getByText('Сначала задайте обычный и активный образцы.',{exact:true}).waitFor();
  await page.evaluate(()=>(window as any).selectNode({id:'raw-home',name:'screen_Home',nodeType:'FRAME',scope:{id:'raw-home',name:'screen_Home',kind:'page',profile:'tlp-pro-1025m'}}));
  await frame.getByText('Passive · найден',{exact:true}).waitFor();
- await frame.getByText('Найдено кнопок: 2. Оформление изменится только в текущем выделении.',{exact:true}).waitFor();
+ await frame.locator('#buttonScopeHint').getByText('Кнопок: 2.',{exact:true}).waitFor();
  await frame.getByText('Выберите, пропустить готовые кнопки или обновить их оформление.',{exact:true}).waitFor();
  assert.equal(await frame.getByRole('button',{name:'Применить оформление',exact:true}).isDisabled(),true);
  assert.equal(await frame.getByLabel('Пропустить готовые кнопки',{exact:true}).isChecked(),false);
@@ -364,6 +369,8 @@ try{
  assert.equal(await page.evaluate(()=>(window as any).lastRetry.fromReport),true);
  // Check and download failures expose the same actionable report.
  for(const command of ['Проверить макет','Скачать .exui']){
+  await frame.getByText('Дополнительно',{exact:true}).click();
+  assert.equal(await frame.locator('#recognitionReport').isVisible(),false);
   await page.evaluate(()=>{(window as any).failRecognition=true;});await frame.getByRole('button',{name:command,exact:true}).click();
   await frame.getByRole('heading',{name:'Ошибок: 7. Назначения не сохранены'}).waitFor();assert.equal(await frame.locator('.recognition-issue').count(),7);
   await page.evaluate(()=>{(window as any).failRecognition=false;});await frame.getByRole('button',{name:'Повторить распознавание',exact:true}).click();
@@ -477,7 +484,7 @@ try{
  await frame.getByRole('button',{name:'Сохранить распознанные назначения'}).click();
  await frame.getByRole('status').filter({hasText:'Назначения сохранены'}).waitFor();
  assert.equal(await frame.getByRole('button',{name:'Скачать .exui',exact:true}).isEnabled(),true);
- // Named links: explicit save, multi-selection, keyboard, scoping supplied by the host.
+ // Named popup links and project settings: explicit save, keyboard, scoping supplied by the host.
  const links={pages:[{id:'main',name:'screen_MainDashboard'},{id:'audio',name:'screen_AudioControl'}],startId:'main',groups:[{key:'hall.choice.1',name:'popup_HallSources · 8: button_Broadcast1, button_Broadcast2…'}],reference:{id:'ref',targets:[{id:'group',name:'popupgroup_AudioControls'}],targetId:'group',members:[{id:'hall',name:'popup_HallSources'},{id:'terrace',name:'popup_TerraceSources'}],missing:false}};
  await page.evaluate(links=>(window as any).selectNode({id:'ref',name:'popupref_AudioControls',nodeType:'FRAME',links:{...links,reference:{...links.reference,inferred:true}}}),links);
  await frame.locator('#referenceSaved').filter({hasText:'Найдено по имени: popupgroup_AudioControls'}).waitFor();
@@ -514,21 +521,19 @@ try{
  assert.equal(await frame.locator('#startPage option').count(),2);assert.equal(await page.evaluate(()=>(window as any).lastSettingsCommand.projectId),'other');
  await frame.locator('#projectStart').screenshot({path:path.join(out,'project-settings-multiple-320.png')});
  await page.evaluate(()=>(window as any).selectNode({id:null,name:'Нет выделения',projectSettings:{projects:[],pages:[]}}));
- await frame.getByText('На странице нет проектов с экранами выбранного профиля.',{exact:true}).waitFor();assert.equal(await frame.locator('#startPage').isVisible(),false);
+ await frame.getByText('Нет проектов для выбранного профиля.',{exact:true}).waitFor();assert.equal(await frame.locator('#startPage').isVisible(),false);
  await page.evaluate(projectSettings=>(window as any).selectNode({id:null,name:'Выбрано фреймов: 2',projectSettings:undefined,links:{pages:projectSettings.pages,groups:[],startId:'main'}}),settings);
  assert.equal(await frame.locator('#projectStart').isVisible(),false);
  await page.evaluate(links=>(window as any).selectNode({id:null,name:'Выбрано кнопок: 8',links:{...links,reference:undefined,buttons:{ids:['b1','b2'],names:['button_Broadcast1','button_Broadcast2'],mixed:false}}}),links);
- await frame.locator('#selectionGroups').waitFor();assert.equal(await frame.locator('#referenceLinks').isVisible(),false);await frame.locator('#choiceGroup').selectOption('__create__');
- await frame.locator('#choiceGroup').focus();await page.keyboard.press('Tab');assert.equal(await frame.locator('#saveChoiceGroup').evaluate(el=>el===document.activeElement),true);await page.keyboard.press('Enter');
- await page.waitForFunction(()=>(window as any).lastLinksCommand?.type==='selection-group');assert.deepEqual(await page.evaluate(()=>(window as any).lastLinksCommand.buttonIds),['b1','b2']);assert.equal(await page.evaluate(()=>(window as any).lastLinksCommand.create),true);
- await frame.locator('#choiceGroup').selectOption('hall.choice.1');await frame.locator('#saveChoiceGroup').click();await page.waitForFunction(()=>(window as any).lastLinksCommand?.group==='hall.choice.1');
- await frame.locator('#selectionGroups').screenshot({path:path.join(out,'selection-group-320.png')});
+ await frame.locator('#referenceLinks').waitFor({state:'hidden'});
+ assert.equal(await frame.getByRole('heading',{name:'Группа выбора кнопок',exact:true}).count(),0);
+ assert.equal(await frame.getByRole('button',{name:'Сохранить группу выбора',exact:true}).count(),0);
  await page.setViewportSize({width:420,height:720});
  // Navigation is authored in GCP; legacy metadata must not recreate its fields.
  await page.evaluate(()=>(window as any).selectNode({id:'nav',name:'button_AudioControl',nodeType:'FRAME',metadata:{kind:'button',key:'main.audiocontrol',buttonMode:'on-off',objectId:1,controlId:8101,navigate:'page.removed'},scope:{id:'section',name:'Project',kind:'project',profile:'tlp-pro-1025m'}}));
  assert.equal(await frame.locator('#navigate,#showNavigation,#navigationHelp').count(),0);
  assert.equal(await frame.locator('#shownBy option[value="navigation"]').count(),0);
- await frame.getByText('Связывать кнопки с экранами в Figma не требуется.',{exact:false}).waitFor();
+ await frame.getByText('Переходы и открытие popup настраиваются в GCP.',{exact:true}).waitFor();
  await frame.getByRole('button',{name:'Сохранить назначение',exact:true}).click();
  await page.waitForFunction(()=>(window as any).lastMapping?.key==='main.audiocontrol');
  assert.equal(await page.evaluate(()=>Object.hasOwn((window as any).lastMapping,'navigate')),false);
@@ -569,12 +574,12 @@ try{
  // A selected-frame project works without a Section or a single active node.
  await frame.getByLabel('Что экспортировать').selectOption('selected-frames');
  await frame.getByText('Выбрано фреймов: 2',{exact:true}).waitFor();
- assert.equal(await frame.locator('#scope').isVisible(),false);
+ assert.equal(await frame.locator('#scope').isVisible(),true);
  await page.evaluate(()=>(window as any).selectNode({id:null,name:'Выберите экраны на холсте',scopeHint:'Выберите сами экраны, без их родительских фреймов.',canRecognize:false}));
  await frame.getByText('Выберите сами экраны, без их родительских фреймов.',{exact:true}).waitFor();
  await page.evaluate(()=>(window as any).sendBatch());
  await frame.getByText('Выбрано фреймов: 2',{exact:true}).waitFor();
- assert.equal(await frame.locator('#scope').isVisible(),false);
+ assert.equal(await frame.locator('#scope').isVisible(),true);
  assert.equal(await frame.getByRole('button',{name:'Распознать по именам',exact:true}).isEnabled(),true);
  assert.equal(await frame.getByRole('button',{name:'Скачать .exui',exact:true}).isEnabled(),true);
  await page.evaluate(()=>{(window as any).useBatch=true;});
@@ -591,11 +596,17 @@ try{
  assert.deepEqual(batchScreen,(bundles['batch-tlp-pro-1025m'] as any).screen);
  await frame.getByRole('status').filter({hasText:'Пакет готов'}).waitFor();
  await frame.locator('main').evaluate(el=>el.scrollTop=0);await page.screenshot({path:path.join(out,'selected-frames.png')});
+ await page.evaluate(()=>(window as any).selectNode({id:'start-only',name:'screen_StartPage',nodeType:'FRAME',scope:{id:'start-only',name:'screen_StartPage',kind:'page',profile:'tlp-pro-1025m'}}));
+ assert.equal(await frame.locator('#scope').isVisible(),true);
+ assert.equal(await frame.locator('#scope').textContent(),'Экспорт экрана: screen_StartPage');
+ assert.equal(await frame.locator('#selectionType').textContent(),'Frame');
+ await page.screenshot({path:path.join(out,'single-frame-export-scope.png')});
+ await page.evaluate(()=>(window as any).sendBatch());
  await frame.getByRole('button',{name:'Распознать по именам',exact:true}).click();
  await frame.getByRole('button',{name:'Сохранить распознанные назначения'}).waitFor();
  await frame.getByLabel('Что экспортировать').selectOption('page');
  await frame.getByText('Выбрано фреймов: 2',{exact:true}).waitFor();
- assert.equal(await frame.locator('#scope').isVisible(),false);
+ assert.equal(await frame.locator('#scope').isVisible(),true);
  assert.equal(await frame.getByRole('button',{name:'Сохранить распознанные назначения'}).isVisible(),false);
  await frame.getByRole('button',{name:'Проверить макет'}).click();await frame.getByRole('status').filter({hasText:'Экран проверен'}).waitFor();
  await frame.getByLabel('Что экспортировать').selectOption('selection');await page.evaluate(()=>{(window as any).useBatch=false;});
@@ -604,7 +615,7 @@ try{
  await frame.getByText('<img src=x onerror=alert(1)>',{exact:true}).waitFor();assert.equal(await frame.locator('img').count(),0);
  assert.equal(await frame.locator('#scope').isVisible(),true);
  await page.evaluate(()=>(window as any).selectNode({id:'screen',name:'Home',nodeType:'FRAME',metadata:{kind:'page',key:'page.home',objectId:100,projectName:'Home',profile:'tlp-pro-300m-portrait'}}));
- await frame.getByRole('status').filter({hasText:'Можно скачать'}).waitFor();
+ await frame.getByRole('status').filter({hasText:'Готово к экспорту.'}).waitFor();
  await frame.locator('#editor').evaluate((el:HTMLDetailsElement)=>el.open=false);await frame.locator('main').evaluate(el=>el.scrollTop=0);
  await page.screenshot({path:path.join(out,'ui.png'),fullPage:true});
  // A platform bridge can dispatch MessageEvent without a Window source. The API

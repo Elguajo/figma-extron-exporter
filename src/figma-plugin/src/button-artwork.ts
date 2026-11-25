@@ -1,5 +1,5 @@
 import { ExportError, fail, type Font } from './model.ts';
-import { font, hasTransform, plain, rect, type ArtworkMove } from './read-node.ts';
+import { font, hasTransform, plain, rect } from './read-node.ts';
 
 export type ButtonContainer = FrameNode | GroupNode | InstanceNode;
 export const BACKGROUND_KEY = 'exui-button-background';
@@ -47,7 +47,7 @@ export function usesButtonArtwork(node: ButtonContainer): boolean {
     node.children.some(n=>{if(n.type!=='TEXT')return false;try{font(n);return false;}catch(error){if(error instanceof ExportError&&error.code==='font')return true;throw error;}}) ||
     ('strokes' in node && node.strokes.some(p => p.visible !== false)) || ('cornerRadius' in node && node.cornerRadius !== 0);
 }
-export interface ArtworkText { font: Font; text: string; textColor: string; omitTextId?: string; bottom: boolean; moves?:ArtworkMove[] }
+export interface ArtworkText { font: Font; text: string; textColor: string; omitTextId?: string; bottom: boolean }
 export function validateArtwork(state: ButtonContainer, button: ButtonContainer): void {
   plain(state, true, true, false, {rasterTransform:true});
   const actual = rect(state, button), expected = rect(button, button);

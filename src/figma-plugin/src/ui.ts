@@ -13,7 +13,6 @@ let canRecognize=false,canPrepare=false,hasScope=false;
 let bindingPopupIds:string[]=[],canBindPopups=false;
 let links:AuthoringLinks|undefined;
 let projectSettings:ProjectSettings|undefined;
-const NEW_GROUP='__create__';
 let buttonCanApply=false,buttonResultReady=false;
 let buttonSummary:ButtonPreparationSummary|undefined,buttonStylesReady=false,buttonScopeReady=false,buttonScopeKey='';
 let numberingToken:number|undefined,numberingTimer:ReturnType<typeof setTimeout>|undefined;
@@ -49,9 +48,8 @@ function setBusy(busy:boolean) {
   document.querySelectorAll<HTMLInputElement>('#buttonExistingChoice input,#buttonPairChoice input').forEach(e=>e.disabled=busy);
   $<HTMLButtonElement>('bindPopups').disabled=busy||!canBindPopups;
   $<HTMLSelectElement>('popupPlace').disabled=busy||!canBindPopups;
-  for(const id of ['referenceTarget','choiceGroup'])input(id).disabled=busy;
+  input('referenceTarget').disabled=busy;
   $<HTMLButtonElement>('saveReference').disabled=busy||!links?.reference;
-  $<HTMLButtonElement>('saveChoiceGroup').disabled=busy||!links?.buttons?.ids.length||input('choiceGroup').value==='__mixed__';
   input('settingsProject').disabled=busy;
   input('startPage').disabled=busy||!projectSettings?.pages.length||!!projectSettings.error;
   $<HTMLButtonElement>('saveStartPage').disabled=busy||!projectSettings?.projectId||!input('startPage').value||input('startPage').value===projectSettings.startId;
@@ -78,7 +76,7 @@ function renderNumbering(msg:{options:ReturnType<typeof numberingOptions>;token?
     li.textContent=`${row.container}: ${row.from} → ${row.to}${row.text!==undefined?` · «${row.text}»`:''}`;rows.appendChild(li);
   }
   $('numberingPreview').hidden=!msg.rows?.length;
-  $('numberingSummary').textContent=msg.error??`Кнопок: ${msg.rows.length}. ${[...containers.values()].map(({name,count})=>`${name}: ${count}`).join('; ')}. В каждом контейнере отдельный счёт. ID Extron сохраняются.`;
+  $('numberingSummary').textContent=msg.error??`Кнопок: ${msg.rows.length}. ${[...containers.values()].map(({name,count})=>`${name}: ${count}`).join('; ')}.`;
 }
 function requestNumbering() {
   clearNumbering();$('numberingSummary').textContent='Обновляю предпросмотр…';setBusy(operationBusy||packing);
@@ -103,7 +101,7 @@ function buttonPlan() {
   const needsChoice=!!summary&&summary.update>0;
   $('buttonPlan').textContent=!buttonScopeReady?'Сначала выберите экран или popup.':summary?.issue?'Исправьте указанную причину и выберите макет повторно.':!buttonStylesReady?'Сначала задайте обычный и активный образцы.':needsChoice&&!existing?'Выберите, пропустить готовые кнопки или обновить их оформление.':existing==='update'&&summary?.updateIssue?summary.updateIssue:summary?existing==='update'?`Подготовить кнопок: ${summary.create} · обновить оформление: ${summary.update}.`:`Подготовить кнопок: ${summary.create} · пропустить готовых: ${summary.update}.`:'';
   buttonCanApply=buttonScopeReady&&buttonStylesReady&&!!summary&&!summary.issue&&(!needsChoice||!!existing)&&!(existing==='update'&&!!summary.updateIssue)&&(summary.create>0||(existing==='update'&&summary.update>0));
-  if(buttonScopeReady&&buttonStylesReady&&summary&&!summary.issue&&existing==='skip'&&!summary.create)$('buttonPlan').textContent='Все кнопки уже готовы. Можно перейти к проверке и скачиванию. Для изменения оформления выберите применение нового стиля.';
+  if(buttonScopeReady&&buttonStylesReady&&summary&&!summary.issue&&existing==='skip'&&!summary.create)$('buttonPlan').textContent='Все кнопки готовы к экспорту. Чтобы изменить их оформление, выберите новый стиль.';
 }
 function buttonWorkflow(msg:{scope?:{id?:string;name:string;kind:string;profile?:string};buttonScope?:{id?:string;name:string;kind:string;profile?:string};scopeMode?:string;scopeHint?:string;name?:string;buttonWorkflow?:ButtonPreparationSummary;buttonStylePreviews?:{normal:PresetPreview;feedback:PresetPreview}}) {
   clearButtonResult();
@@ -123,7 +121,7 @@ function buttonWorkflow(msg:{scope?:{id?:string;name:string;kind:string;profile?
   $('buttonStyleHelp').hidden=ready;
   const label=scope?.kind==='frames'?'Выбранные фреймы':scope?.kind==='button'?'Кнопка':scope?.kind==='project'?'Проект':scope?.kind==='popup-group'?'Группа popup':scope?.kind==='popup'?'Popup':'Экран';
   $('buttonScope').textContent=scope?`${label}: ${scope.name}`:'Выберите экран или popup с кнопками';
-  $('buttonScopeHint').textContent=!scope?(ready?'Стили найдены. Теперь выберите один или несколько фреймов в Figma.':'Выделите фреймы экранов, popup или кнопок на холсте или в списке слоёв Figma.'):summary?.issue??(summary?`Найдено кнопок: ${summary.total}. Оформление изменится только в текущем выделении.`:'Проверяю кнопки выбранного макета.');
+  $('buttonScopeHint').textContent=!scope?(ready?'Стили найдены. Выберите кнопки или фреймы в Figma.':'Выделите кнопки, экран или popup в Figma.'):summary?.issue??(summary?`Кнопок: ${summary.total}.`:'Проверяю кнопки…');
   $('buttonExistingChoice').hidden=!scope||!summary||!!summary.issue||summary.update===0;
   buttonPlan();
 }
@@ -168,20 +166,16 @@ $('bindPopups').onclick=()=>send('bind-popups',{referenceId:input('popupPlace').
 $('saveReference').onclick=()=>send('reference-target',{nodeId:selectedId,targetId:input('referenceTarget').value});
 $('settingsProject').onchange=()=>send('project-settings',{projectId:input('settingsProject').value});
 $('saveStartPage').onclick=()=>send('start-page',{projectId:projectSettings?.projectId,targetId:input('startPage').value});
-$('saveChoiceGroup').onclick=()=>send('selection-group',{buttonIds:links?.buttons?.ids,group:input('choiceGroup').value===NEW_GROUP?'':input('choiceGroup').value,create:input('choiceGroup').value===NEW_GROUP});
-$('choiceGroup').onchange=()=>setBusy(operationBusy||packing);
 $('startPage').onchange=()=>{startPageState();setBusy(operationBusy||packing);};
 function fillOptions(id:string,options:{value:string;name:string}[],value:string){const select=$<HTMLSelectElement>(id);select.replaceChildren();for(const item of options){const option=document.createElement('option');option.value=item.value;option.textContent=item.name;select.appendChild(option);}select.value=value;}
 function renderLinks(value:AuthoringLinks|undefined){
-  links=value;const ref=value?.reference,buttons=value?.buttons;
-  $('referenceLinks').hidden=!ref;$('selectionGroups').hidden=!buttons;
+  links=value;const ref=value?.reference;
+  $('referenceLinks').hidden=!ref;
   fillOptions('referenceTarget',[{value:'',name:'Без связи'},...(ref?.targets??[]).map(t=>({value:t.id,name:t.name})),...(ref?.targetId&&!ref.targets.some(t=>t.id===ref.targetId)?[{value:ref.targetId,name:'Сохранённая цель недоступна — выберите другую'}]:[])],ref?.targetId??'');
-  $('referenceHelp').textContent=ref?.missing?'Сохранённая цель не найдена. Выберите другую или «Без связи» и сохраните.':'Выберите содержимое по имени и сохраните связь. В списке — цели этого проекта с подходящими размерами. «Без связи» снимает связь, сохраняя popup на холсте; до нового связывания проверка экспорта может сообщить об ошибках.';
+  $('referenceHelp').textContent=ref?.missing?'Цель не найдена. Выберите другую и сохраните связь.':'«Без связи» отключает popup от места. Для экспорта потребуется новая связь.';
   $('referenceSaved').textContent=ref?.targetId?`${ref.inferred?'Найдено по имени':'Сохранено'}: ${ref.targets.find(t=>t.id===ref.targetId)?.name??'цель недоступна'}.${ref.inferred?' Связь сохранится при проверке или скачивании.':''} Связанные popup:`:ref?.missing?'Сохранённая связь требует исправления.':'Связь пока не сохранена.';
   const members=$('referenceMembers');members.replaceChildren();
   for(const member of ref?.members??[]){const li=document.createElement('li');li.className='recognition-item';const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=`Показать ${member.name}`;button.dataset.linkedNode=member.id;button.onclick=()=>send('show-linked',{nodeId:selectedId,targetId:member.id});li.appendChild(button);members.appendChild(li);}
-  $('selectionGroupNames').textContent=buttons?.names.join(', ')??'';
-  fillOptions('choiceGroup',[...(buttons?.mixed?[{value:'__mixed__',name:'У выделенных кнопок разные группы'}]:[]),{value:'',name:'Без группы'},...(buttons&&buttons.ids.length>=2?[{value:NEW_GROUP,name:'Создать группу из выделенных кнопок'}]:[]),...(value?.groups??[]).map(g=>({value:g.key,name:g.name}))],buttons?.mixed?'__mixed__':buttons?.group??'');
 }
 function startPageState(){
   const changed=!!input('startPage').value&&input('startPage').value!==projectSettings?.startId;
@@ -198,7 +192,7 @@ function renderProjectSettings(value:ProjectSettings|undefined){
   $('settingsProjectName').hidden=!value?.projectId||value.projects.length>1;
   $('startPageField').hidden=!value?.pages.length;
   fillOptions('startPage',[{value:'',name:'Выберите стартовый экран'},...(value?.pages??[]).map(p=>({value:p.id,name:p.name}))],value?.startId??'');
-  $('projectStartHelp').textContent=value?.error??(!value?.projects.length?'На странице нет проектов с экранами выбранного профиля.':!value.projectId?'Выберите проект, для которого нужно настроить стартовый экран.':!value.pages.length?'В этом проекте нет экранов выбранного профиля.':'После сохранения выбранный экран станет единственной стартовой страницей проекта.');
+  $('projectStartHelp').textContent=value?.error??(!value?.projects.length?'Нет проектов для выбранного профиля.':!value.projectId?'Выберите проект.':!value.pages.length?'В проекте нет экранов выбранного профиля.':'');
   startPageState();
 }
 $('mapping').onsubmit=event=>{
@@ -258,7 +252,7 @@ window.onmessage=async(event:MessageEvent)=>{
     if(binding?.referenceId&&binding.targets.some(t=>t.id===binding.referenceId))places.value=binding.referenceId;
     else if(binding?.targets.some(t=>t.id===previousPlace))places.value=previousPlace;
     $('popupBindingNames').textContent=binding?.error??binding?.names.join(', ')??'';
-    $('popupBindingHelp').textContent=binding?.error??(binding&&!binding.targets.length?'Места popup не найдены. Сначала создайте пустой popupref_… внутри экрана этого проекта и сохраните его назначение.':'Выберите место по имени. Существующая группа используется повторно; для отдельных popup группа создаётся автоматически. Размеры Frame должны совпадать.');
+    $('popupBindingHelp').textContent=binding?.error??(binding&&!binding.targets.length?'Создайте пустой popupref_… внутри экрана проекта и сохраните его назначение.':'Размеры popup и места должны совпадать. Группа создаётся автоматически.');
     const kind=m.kind??msg.selectionKind;
     for(const id of ['exportBackground','exportStroke'] as const)input(id).checked=m[id]===true;
     if(msg.scopeMode)input('scopeMode').value=msg.scopeMode;
@@ -266,10 +260,10 @@ window.onmessage=async(event:MessageEvent)=>{
     canPrepare=msg.canPrepare===true;
     hasScope=!!msg.scope;
     buttonWorkflow(msg);
-    $('selectionType').textContent=input('scopeMode').value!=='selection'?'Проект':selectedId?({SECTION:'Секция',FRAME:'Frame',GROUP:'Группа',INSTANCE:'Компонент',TEXT:'Текст'} as Record<string,string>)[msg.nodeType]??'Элемент':'Нет выбора';
+    $('selectionType').textContent=input('scopeMode').value!=='selection'&&msg.scope?.kind==='project'?'Проект':selectedId?({SECTION:'Секция',FRAME:'Frame',GROUP:'Группа',INSTANCE:'Компонент',TEXT:'Текст'} as Record<string,string>)[msg.nodeType]??'Элемент':'Нет выбора';
     $('scope').textContent=msg.scopeHint|| (msg.scope?`Экспорт ${msg.scope.kind==='project'?'проекта':'экрана'}: ${msg.scope.name}`:selectedId?'Выберите внешний Frame экрана или секцию проекта.':'Выделите нужные фреймы вместе, чтобы собрать один проект.');
-    $('scope').hidden=input('scopeMode').value!=='selection'&&!msg.scopeHint;
-    $('recognitionHelp').textContent=canRecognize?'При проверке и скачивании ключи и свободные ID назначаются автоматически. Распознавание позволяет заранее посмотреть результат.':['popup','popup-group','popup-ref'].includes(kind)?'Popup, группы и места popup распознаются в составе проекта. Выберите секцию или внешний Frame проекта.':selectedId?'Для распознавания выберите секцию проекта или внешний Frame экрана.':'Выберите секцию или экран. Ключи и ID заполнятся при экспорте.';
+    $('scope').hidden=false;
+    $('recognitionHelp').textContent=canRecognize?'ID назначаются автоматически. Здесь можно проверить их заранее.':['popup','popup-group','popup-ref'].includes(kind)?'Для распознавания popup выберите проект целиком.':selectedId?'Выберите секцию проекта или внешний Frame экрана.':'Ключи и ID заполнятся при экспорте.';
     legacyButton=m.kind==='button'&&!m.buttonMode;
     input('buttonMode').value=m.buttonMode??(legacyButton?'legacy':'on-off');
     $('prepare').hidden=msg.nodeType!=='FRAME'||!!m.kind;
@@ -286,7 +280,7 @@ window.onmessage=async(event:MessageEvent)=>{
     const preview=$<HTMLSelectElement>('previewRole');preview.replaceChildren();
     for(const state of msg.states??[]){const option=document.createElement('option');option.value=state.stateId!==undefined?'id:'+state.stateId:state.role;option.textContent=state.stateId!==undefined?`${state.stateId} · ${state.name} · ${state.role}`:state.name;preview.appendChild(option);}
     if(msg.profile??m.profile??msg.scope?.profile)input('profile').value=msg.profile??m.profile??msg.scope.profile;input('role').value=m.role??'normal';
-    fields();if(msg.warning)status(msg.warning,'error');else if(!msg.keepRecognition)status(msg.scope?'Можно скачать пакет. Новые элементы и копии получат ключи и ID автоматически.':selectedId?'Выберите экран для экспорта или задайте особые свойства вручную.':'Выберите секцию проекта или Frame экрана.');setBusy(operationBusy||packing);
+    fields();if(msg.warning)status(msg.warning,'error');else if(!msg.keepRecognition)status(msg.scope?'Готово к экспорту.':selectedId?'Выберите экран для экспорта.':'Выберите секцию проекта или Frame экрана.');setBusy(operationBusy||packing);
   }else if(msg.type==='numbering-plan') {
     renderNumbering(msg);
     setBusy(operationBusy||packing);
@@ -324,6 +318,7 @@ window.onmessage=async(event:MessageEvent)=>{
     const notes=$('recognitionNotes');notes.replaceChildren();
     for(const message of msg.warnings){const li=document.createElement('li');li.textContent=message;notes.appendChild(li);}
     recognitionToken=msg.errors.length?undefined:msg.token;
+    $<HTMLDetailsElement>('extronAssignments').open=true;
     $('recognitionReport').hidden=false;
     $('applyRecognition').hidden=hasErrors;
     status(hasErrors?`Исправьте ошибки (${msg.errors.length}) в отчёте выше и повторите распознавание. Назначения не изменены.`:'Распознавание завершено. Проверьте список и сохраните назначения.',hasErrors?'error':'success');setBusy(false);
@@ -339,7 +334,7 @@ window.onmessage=async(event:MessageEvent)=>{
       revokeDownload();downloadUrl=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/zip'}));
       const link=$<HTMLAnchorElement>('download');link.href=downloadUrl;link.download=`interface-${bundle.profile}.exui`;link.hidden=false;link.click();
       $('bar').hidden=false;$('bar').dataset.complete='true';$('bar').setAttribute('aria-valuenow','100');$('bar').setAttribute('aria-valuetext','Пакет готов');
-      status(`Пакет готов: ${elementCount(bundle.screen)} элемента, ${bundle.resources.length} PNG.${msg.assignmentSummary?'\n'+msg.assignmentSummary:''}\nПроверьте его через validate-package и создайте новый .gdl через convert-package.`,'success');
+      status(`Пакет готов: ${elementCount(bundle.screen)} элемента, ${bundle.resources.length} PNG.${msg.assignmentSummary?'\n'+msg.assignmentSummary:''}`,'success');
     }catch(e){status(e instanceof Error?e.message:String(e),'error');}
     finally{packing=false;setBusy(false);}
   }

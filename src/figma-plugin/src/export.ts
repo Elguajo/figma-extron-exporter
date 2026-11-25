@@ -211,7 +211,7 @@ function captureSingleContent(root:SceneNode,read:MetadataReader,inProject:boole
             commonFont=copy.font;
           }
           const file=`button-${controlId}-${sm.stateId}.png`;
-          const image=addImage(stateNode,{file:'assets/'+file,resourceName:'exui-'+file},key(`button-artwork.${controlId}.state${sm.stateId}`,'Ключ оформления'),{omitTextId:copy.omitTextId,width:w,height:h,...(copy.moves?{moves:copy.moves}:{})});
+          const image=addImage(stateNode,{file:'assets/'+file,resourceName:'exui-'+file},key(`button-artwork.${controlId}.state${sm.stateId}`,'Ключ оформления'),{omitTextId:copy.omitTextId,width:w,height:h});
           // The PNG carries the whole look. A transparent state fill lets its
           // rounded corners show whatever lies beneath, e.g. a background image.
           const fill='#00000000';

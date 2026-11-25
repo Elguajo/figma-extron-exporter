@@ -71,3 +71,28 @@ test('Saved links include a standalone popup without including another project w
   const scope=new ExportScope();scope.refreshSelection();const ctx=scope.resolve();
   assert.deepEqual(ctx.options.members!.map(n=>n.id),[f.start.id,f.main.id,f.audio.id,single.id]);
 });
+
+for(const selected of ['start','audio','main-audio'] as const)test(`After a saved three-screen project and restart, export only ${selected} and its own popup dependencies`,async()=>{
+  const f=fixture();f.page.selection=[f.start,f.main,f.audio] as never;
+  vm.runInNewContext(source,{figma:f.api,Uint8Array,console});
+  await (f.api.ui.onmessage as any)({type:'check',scopeMode:'selected-frames',profile});
+  assert.deepEqual(f.messages.filter(m=>m.type==='error'||m.type==='recognition'),[]);
+  const ids=[f.start,f.main,f.audio,...f.popups].map(n=>[readMetadata(n)!.objectId,readMetadata(n)!.shownBy]);
+  const selectedFrames=selected==='start'?[f.start]:selected==='audio'?[f.audio]:[f.main,f.audio];
+  f.page.selection=selectedFrames as never;
+  vm.runInNewContext(source,{figma:f.api,Uint8Array,console});
+  await (f.api.ui.onmessage as any)({type:'ready'});
+  const context=f.messages.filter(m=>m.type==='selection').at(-1) as any;
+  assert.equal(context.scope.name,selectedFrames.map(n=>n.name).join(', '));
+  await (f.api.ui.onmessage as any)({type:'export',scopeMode:'selected-frames',profile});
+  assert.deepEqual(f.messages.filter(m=>m.type==='error'||m.type==='recognition'),[]);
+  const screen=(f.messages.filter(m=>m.type==='bundle').at(-1) as any).bundle.screen;
+  if(selected==='start'){
+    assert.equal(screen.page.name,f.start.name);assert.equal(screen.pages,undefined);assert.equal(screen.popups,undefined);
+  }else{
+    assert.deepEqual(Array.from(screen.pages,(p:any)=>p.name),selectedFrames.map(n=>n.name));
+    assert.equal(screen.popups.length,2);assert.equal(screen.groups.length,1);
+    assert.equal(screen.pages.filter((p:any)=>p.shownBy==='start').length,1);
+  }
+  assert.deepEqual([f.start,f.main,f.audio,...f.popups].map(n=>[readMetadata(n)!.objectId,readMetadata(n)!.shownBy]),ids,'exporting a subset must preserve the original project start choice and IDs');
+});

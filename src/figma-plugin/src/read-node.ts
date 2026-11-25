@@ -22,7 +22,7 @@ export function plain(node: SceneNode, allowHidden = false, decorated = false, a
   if (options.rasterTransform && [node.relativeTransform,node.absoluteTransform].some(t=>[t[0][0],t[0][1],t[1][0],t[1][1]].some(v=>!Number.isFinite(v)) || Math.abs(t[0][0]*t[1][1]-t[0][1]*t[1][0])<1e-10))
     fail('transform', `${node.name}: нужна конечная невырожденная трансформация.`,node);
   if (!allowLineTransform && !options.rasterTransform && hasTransform(node))
-    fail('transform', `${node.name}: поворот, отражение и skew не поддержаны.`);
+    fail('transform', `${node.name}: трансформация не поддержана для этого нативного элемента. Матрица: ${JSON.stringify([node.relativeTransform,node.absoluteTransform].map(t=>[t[0].slice(0,2),t[1].slice(0,2)]))}.`,node);
   if ('effects' in node && node.effects.some(e => e.visible !== false)) fail('appearance', `${node.name}: эффекты не поддержаны для этого нативного элемента.`);
   if (!decorated && !options.ignoreStrokes && 'strokes' in node && node.strokes.some(p => p.visible !== false)) fail('appearance', `${node.name}: обводки не поддержаны для этого нативного элемента.`);
   if (!decorated && !options.ignoreCornerRadius && 'cornerRadius' in node && node.cornerRadius !== 0) fail('appearance', `${node.name}: скругление не поддержано для этого нативного элемента.`);
@@ -65,14 +65,26 @@ export function textAlignment(node:TextNode):TextAlignment {
   if(!horizontal||!vertical)fail('alignment',`${node.name}: нативный текст поддерживает Left / Center / Right и Top / Center / Bottom.`);
   return `${vertical}-${horizontal}` as TextAlignment;
 }
-export function readText(node: TextNode, allowEmpty = false) {
+export function readText(node: TextNode, allowEmpty = false, options: {canvasTransform?:boolean} = {}) {
   try {
   // GUI Designer would keep Text Color alpha, but its look on the panel and in
   // GCP is unverified. Refuse translucent text with the fix rather than a
   // generic opacity error or a silent PNG snapshot.
-  plain(node, false, false, false, {ignoreOpacity:true});
+  plain(node, false, false, false, {ignoreOpacity:true,rasterTransform:options.canvasTransform});
+  let scale=1;
+  if(options.canvasTransform){
+    // Native Button text follows the final canvas orientation, not each
+    // intermediate Group matrix. A positive uniform scale changes font size.
+    const t=node.absoluteTransform,[a,c]=t[0],[b,d]=t[1],epsilon=1e-5*Math.max(1,Math.abs(a),Math.abs(b),Math.abs(c),Math.abs(d));
+    const problem=a<=0||d<=0?'отражение или поворот':Math.abs(b)>epsilon||Math.abs(c)>epsilon?'поворот или наклон осей':Math.abs(a-d)>epsilon?'неравномерный масштаб':undefined;
+    if(problem)fail('transform',`${node.name}: ${problem} итогового текста нельзя перенести в редактируемую подпись Button. Матрица: ${JSON.stringify([[a,c],[b,d]])}.`,node);
+    scale=(a+d)/2;
+  }
   if (color(node, true).length !== 7) fail('appearance', `${node.name}: полупрозрачный текст не поддерживается. Поставьте 100% непрозрачность заливки текста и слоя (Opacity).`);
-  return { text: allowEmpty && node.characters === '' ? '' : text(node.characters,node.name), textColor: color(node), font: font(node) };
+  const nativeFont=font(node);
+  nativeFont.size=Number((nativeFont.size*scale).toFixed(4));
+  if(nativeFont.size<4||nativeFont.size>200)fail('font',`${node.name}: размер текста после масштабирования должен соответствовать 4..200 pt.`,node);
+  return { text: allowEmpty && node.characters === '' ? '' : text(node.characters,node.name), textColor: color(node), font: nativeFont };
   }catch(error){nodeError(error,node);}
 }
 // Marks the temporary top-level copy of a PNG export. If Figma closes mid-export,
@@ -83,8 +95,7 @@ export function sweepExportLeftovers(page:PageNode):number {
   for(const node of [...page.children])if(node.getPluginData(EXPORT_TEMP_KEY)==='1'){node.remove();removed++;}
   return removed;
 }
-export interface ArtworkMove {nodeId:string;dx:number;dy:number}
-export interface ArtworkRender {omitTextId?:string;width:number;height:number;offsetX?:number;offsetY?:number;moves?:ArtworkMove[]}
+export interface ArtworkRender {omitTextId?:string;width:number;height:number;offsetX?:number;offsetY?:number}
 export async function exportPng(node: SceneNode, artwork?:ArtworkRender, placementX?:number): Promise<Uint8Array> {
   let temporary:SceneNode|undefined,cloned:SceneNode|undefined;
   try {
@@ -101,22 +112,10 @@ export async function exportPng(node: SceneNode, artwork?:ArtworkRender, placeme
         [transform[0][0],transform[0][1],transform[0][2]-bounds.x+(artwork.offsetX??0)],
         [transform[1][0],transform[1][1],transform[1][2]-bounds.y+(artwork.offsetY??0)]
       ];
-      const moves=new Map(artwork.moves?.map(move=>[move.nodeId,move]));
       function omit(original:SceneNode,copy:SceneNode){
         // Invisible paint still occupies its original Auto Layout slot. Hiding
         // the Text would collapse a centered row and pull its icon to the center.
         if(original.id===artwork!.omitTextId&&'opacity'in copy)copy.opacity=0;
-        const move=moves.get(original.id);
-        if(move){
-          const overlay=copy.clone();wrapper.appendChild(overlay);
-          const t=original.absoluteTransform;
-          overlay.relativeTransform=[
-            [t[0][0],t[0][1],t[0][2]-bounds!.x+(artwork!.offsetX??0)+move.dx],
-            [t[1][0],t[1][1],t[1][2]-bounds!.y+(artwork!.offsetY??0)+move.dy]
-          ];
-          // Keep the original slot too, so siblings cannot reflow in Auto Layout.
-          if('opacity'in copy)copy.opacity=0;return;
-        }
         if('children'in original&&'children'in copy)original.children.forEach((child,i)=>omit(child,copy.children[i]));
       }
       omit(node,cloned);
